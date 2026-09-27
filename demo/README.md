@@ -4,7 +4,7 @@ A minimal, runnable program that connects to OddSockets, subscribes to a channel
 
 This demo targets the OddSockets manager at `connect.oddsockets.tyga.network`, which transparently assigns a worker for the connection.
 
-## Get a free API key
+## Get an API key
 
 Signup is a two-step email verification with no card required.
 

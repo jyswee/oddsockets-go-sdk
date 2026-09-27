@@ -28,7 +28,7 @@ func validateMessageSize(message interface{}) error {
 	if messageSize > MaxMessageSize {
 		return fmt.Errorf(
 			"message size (%dKB) exceeds maximum allowed size of %dKB. "+
-				"This limit matches industry standards for reliable real-time messaging",
+				"Split the payload, or publish a reference to it instead",
 			messageSize/1024, MaxMessageSizeKB,
 		)
 	}

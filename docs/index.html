@@ -821,7 +821,7 @@
                                 Copy
                             </button>
                         </div>
-                        <pre><code class="language-bash">go get github.com/oddsocketsai/go-sdk</code></pre>
+                        <pre><code class="language-bash">go get github.com/jyswee/oddsockets-go-sdk</code></pre>
                     </div>
                 </div>
 
@@ -838,8 +838,12 @@
 
 go 1.19
 
+// Run `go get github.com/jyswee/oddsockets-go-sdk` and Go writes this
+// require line for you, pinning the current revision. The SDK is consumed
+// straight from its repository, so the version is a revision pseudo-version
+// rather than a semver tag — do not hand-write it.
 require (
-    github.com/oddsocketsai/go-sdk v1.0.0
+    github.com/jyswee/oddsockets-go-sdk v0.0.0-20260825091527-73b6c34ac5c2
 )</code></pre>
                     </div>
                 </div>
@@ -853,8 +857,8 @@ require (
                                 Copy
                             </button>
                         </div>
-                        <pre><code class="language-bash">git clone https://github.com/oddsocketsai/go-sdk.git
-cd go-sdk
+                        <pre><code class="language-bash">git clone https://github.com/jyswee/oddsockets-go-sdk.git
+cd oddsockets-go-sdk
 go mod tidy</code></pre>
                     </div>
                 </div>
@@ -882,7 +886,7 @@ import (
     "fmt"
     "log"
     
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 func main() {
@@ -937,7 +941,7 @@ import (
     "log"
     "time"
     
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 func main() {
@@ -1028,7 +1032,7 @@ import (
     "sync"
     "time"
     
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 func main() {
@@ -1434,7 +1438,7 @@ import (
     "net/http"
     
     "github.com/gin-gonic/gin"
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 type ChatService struct {
@@ -1505,7 +1509,7 @@ import (
     
     "github.com/labstack/echo/v4"
     "github.com/labstack/echo/v4/middleware"
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 type Server struct {
@@ -1614,7 +1618,7 @@ import (
     "github.com/gofiber/fiber/v2"
     "github.com/gofiber/fiber/v2/middleware/cors"
     "github.com/gofiber/fiber/v2/middleware/logger"
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 func main() {
@@ -1700,7 +1704,7 @@ import (
     "net"
     
     "google.golang.org/grpc"
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 type ChatServer struct {
@@ -1791,7 +1795,7 @@ import (
     "sync"
     "time"
     
-    "github.com/oddsocketsai/go-sdk/oddsockets"
+    "github.com/jyswee/oddsockets-go-sdk/oddsockets"
 )
 
 type MessageProcessor struct {

@@ -37,7 +37,7 @@ func main() {
 	if apiKey == "" {
 		fmt.Fprintln(os.Stderr, "ODDSOCKETS_API_KEY is not set.")
 		fmt.Fprintln(os.Stderr, "")
-		fmt.Fprintln(os.Stderr, "Get a free API key (no card, two-step email verification):")
+		fmt.Fprintln(os.Stderr, "Get an API key (two-step email verification, no card for the first 48h):")
 		fmt.Fprintln(os.Stderr, "  1. curl -X POST https://oddsockets.com/api/agent-signup \\")
 		fmt.Fprintln(os.Stderr, "       -H 'Content-Type: application/json' \\")
 		fmt.Fprintln(os.Stderr, "       -d '{\"email\":\"you@example.com\"}'")
