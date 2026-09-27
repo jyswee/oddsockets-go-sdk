@@ -705,6 +705,64 @@ func (c *Client) GetSessionInfo() *SessionInfo {
 	return c.sessionInfo
 }
 
+// GetUsageStats fetches owner-scoped usage analytics for this tenant from the
+// manager's /api/tenant/usage endpoint using the configured API key.
+//
+// Only key-mode clients can call this: a keyless/token client carries no owner
+// scope for the manager to attribute usage to. Each tile in the returned
+// UsageStats is a pointer, so a null tile stays distinguishable from 0.
+func (c *Client) GetUsageStats(ctx context.Context) (*UsageStats, error) {
+	if c.isTokenMode() || c.config.APIKey == "" {
+		return nil, fmt.Errorf("GetUsageStats requires an apiKey (keyless/token clients have no owner scope to query)")
+	}
+
+	// Resolve the manager exactly as the worker-selection call does.
+	managerURL, err := c.managerDiscovery.DiscoverManagerURL(c.config.APIKey)
+	if err != nil {
+		return nil, fmt.Errorf("failed to resolve manager URL: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "GET", managerURL+"/api/tenant/usage", nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	req.Header.Set("X-API-Key", c.config.APIKey)
+	req.Header.Set("User-Agent", "OddSockets-Go-SDK/1.0.0")
+
+	client := &http.Client{Timeout: c.config.Timeout}
+	resp, err := client.Do(req)
+	if err != nil {
+		var opErr *net.OpError
+		if errors.As(err, &opErr) && opErr.Op == "dial" {
+			return nil, fmt.Errorf("manager is offline. Cannot fetch usage stats")
+		}
+		return nil, fmt.Errorf("failed to fetch usage stats: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		body, _ := io.ReadAll(resp.Body)
+		return nil, fmt.Errorf("usage stats request failed: %s (status: %d)", string(body), resp.StatusCode)
+	}
+
+	var wire usageResponse
+	if err := json.NewDecoder(resp.Body).Decode(&wire); err != nil {
+		return nil, fmt.Errorf("failed to parse usage stats: %w", err)
+	}
+
+	// Pointer tiles are carried through verbatim: a nil tile means "no data"
+	// and is never coerced to 0.
+	return &UsageStats{
+		MAU:           wire.Tiles.MAU,
+		DAU:           wire.Tiles.DAU,
+		TotalMessages: wire.Tiles.TotalMessages,
+		ErrorRate:     wire.Tiles.ErrorRate,
+		OwnerScope:    wire.OwnerScope,
+		Detail:        wire.Detail,
+		Timestamp:     wire.Timestamp,
+	}, nil
+}
+
 // isTokenMode reports whether the client authenticates with minted tokens from
 // a TokenProvider rather than a static API key. (FEAT-2026-0824-0040)
 func (c *Client) isTokenMode() bool {

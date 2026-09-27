@@ -255,6 +255,47 @@ type BulkResult struct {
 	Error string `json:"error,omitempty"`
 }
 
+// UsageStats holds owner-scoped usage analytics returned by
+// Client.GetUsageStats. Each tile (MAU/DAU/TotalMessages/ErrorRate) is a
+// pointer so a JSON null stays distinguishable from a genuine zero: a nil
+// pointer means "no data", not 0.
+type UsageStats struct {
+	// MAU is the monthly active users tile, or nil when unavailable.
+	MAU *int64
+
+	// DAU is the daily active users tile, or nil when unavailable.
+	DAU *int64
+
+	// TotalMessages is the total messages tile, or nil when unavailable.
+	TotalMessages *int64
+
+	// ErrorRate is the error rate tile, or nil when unavailable.
+	ErrorRate *float64
+
+	// OwnerScope is the scope the usage is attributed to.
+	OwnerScope string
+
+	// Detail carries any additional detail payload, or nil.
+	Detail interface{}
+
+	// Timestamp is when the snapshot was produced.
+	Timestamp string
+}
+
+// usageResponse is the wire shape of the /api/tenant/usage response. Pointer
+// tiles preserve the null-vs-zero distinction during JSON decoding.
+type usageResponse struct {
+	OwnerScope string `json:"ownerScope"`
+	Tiles      struct {
+		MAU           *int64   `json:"mau"`
+		DAU           *int64   `json:"dau"`
+		TotalMessages *int64   `json:"totalMessages"`
+		ErrorRate     *float64 `json:"errorRate"`
+	} `json:"tiles"`
+	Detail    interface{} `json:"detail"`
+	Timestamp string      `json:"timestamp"`
+}
+
 // WorkerAssignment represents a worker assignment from the manager
 type WorkerAssignment struct {
 	// WorkerID is the unique identifier of the assigned worker
