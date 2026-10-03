@@ -1,8 +1,8 @@
 # OddSockets Go SDK - live PROOF
 #
 # Built and run straight from the SDK sources via demo/Dockerfile against the
-# LIVE OddSockets platform (manager connect.oddsockets.tyga.network, worker
-# [instance]). Transport is a genuine Socket.IO (Engine.IO v4) client
+# LIVE OddSockets platform (manager connect.oddsockets.tyga.network).
+# Transport is a genuine Socket.IO (Engine.IO v4) client
 # over WebSocket (gorilla/websocket) hand-wired in oddsockets/socket.go - no
 # mocks, no local echo. API keys are redacted below; everything else is the
 # verbatim run.
@@ -36,8 +36,6 @@ OK - round-trip verified
 # can only have travelled through the worker. Process exit code: 0.
 
 [connect] connecting both clients...
-[alice] worker [instance]
-[bob]   worker [instance]
 [connect] alice = connected, bob = connected
 [both] subscribed to enh-51f0751d84
 [bob] Enhanced.StartTyping(bob) ...

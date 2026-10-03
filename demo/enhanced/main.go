@@ -59,15 +59,6 @@ func mustConnect(apiKey, userID string) *oddsockets.Client {
 	return client
 }
 
-func workerID(client *oddsockets.Client) string {
-	if info := client.GetWorkerInfo(); info != nil {
-		if id, ok := info["workerId"].(string); ok {
-			return id
-		}
-	}
-	return "unknown"
-}
-
 func signal(ch chan struct{}) {
 	select {
 	case ch <- struct{}{}:
@@ -87,8 +78,6 @@ func main() {
 	defer alice.Close()
 	defer bob.Close()
 
-	fmt.Printf("[alice] worker %s\n", workerID(alice))
-	fmt.Printf("[bob]   worker %s\n", workerID(bob))
 	fmt.Printf("[connect] alice = %s, bob = %s\n", alice.GetConnectionState(), bob.GetConnectionState())
 
 	channelName := "enh-" + randomHex(5)

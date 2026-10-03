@@ -139,8 +139,6 @@ func main() {
 
 	aliceWorker := workerID(alice)
 	bobWorker := workerID(bob)
-	fmt.Printf("[alice] worker %s\n", aliceWorker)
-	fmt.Printf("[bob]   worker %s\n", bobWorker)
 
 	challengeID := fmt.Sprintf("chal-%d", time.Now().UnixNano())
 	achievementID := fmt.Sprintf("ach-%d", time.Now().UnixNano())
@@ -474,8 +472,11 @@ progressLoop:
 
 	// ---- summary ----
 	fmt.Printf("\n================ SUMMARY ================\n")
-	fmt.Printf("alice worker: %s\n", aliceWorker)
-	fmt.Printf("bob   worker: %s\n", bobWorker)
+	if aliceWorker != "" && bobWorker != "" && aliceWorker != bobWorker {
+		fmt.Printf("cross_instance: yes (alice and bob served by different instances)\n")
+	} else {
+		fmt.Printf("cross_instance: no (alice and bob served by the same instance)\n")
+	}
 	fmt.Printf("PASS: %d   FAIL: %d\n", len(r.pass), len(r.failn))
 	if len(r.failn) > 0 {
 		fmt.Println("FAILURES:")

@@ -564,7 +564,7 @@ func (c *Client) getWorkerAssignment(ctx context.Context) error {
 		"managerUrl":       managerURL,
 	})
 
-	log.Printf("Assigned to worker: %s (%s)", c.workerID, c.workerURL)
+	log.Printf("Connection endpoint assigned: %s", c.workerURL)
 	return nil
 }
 
@@ -601,7 +601,7 @@ func (c *Client) connectToWorker(ctx context.Context) error {
 		c.scheduleTokenRefresh()
 	}
 
-	log.Printf("Connected to worker: %s", c.workerURL)
+	log.Printf("Connected via endpoint: %s", c.workerURL)
 	c.startHeartbeat()
 	return nil
 }
