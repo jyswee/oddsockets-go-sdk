@@ -58,6 +58,15 @@ type socketIO struct {
 	closeCh     chan struct{}
 	closeOnce   sync.Once
 	connected   int32
+
+	// onClose, when set, is called once (on its own goroutine) when the socket
+	// closes for any reason, so the client can notice a dropped connection.
+	onClose func()
+
+	// readWindow is pingInterval + pingTimeout from the Engine.IO OPEN frame.
+	// The worker pings within that window; a read that waits longer means the
+	// connection is gone even if no error ever arrives (silent drop).
+	readWindow time.Duration
 }
 
 // newSocketIO builds a socket for the given worker URL. The worker URL is an
@@ -133,12 +142,23 @@ func (s *socketIO) readLoop() {
 		if err != nil {
 			return
 		}
+		if s.readWindow > 0 {
+			_ = s.conn.SetReadDeadline(time.Now().Add(s.readWindow))
+		}
 		if len(data) == 0 {
 			continue
 		}
 
 		switch data[0] {
 		case '0': // Engine.IO OPEN: reply with Socket.IO CONNECT + auth.
+			var open struct {
+				PingInterval int `json:"pingInterval"`
+				PingTimeout  int `json:"pingTimeout"`
+			}
+			if json.Unmarshal(data[1:], &open) == nil && open.PingInterval > 0 && open.PingTimeout > 0 {
+				s.readWindow = time.Duration(open.PingInterval+open.PingTimeout) * time.Millisecond
+				_ = s.conn.SetReadDeadline(time.Now().Add(s.readWindow))
+			}
 			s.authMu.Lock()
 			cred := s.auth
 			s.authMu.Unlock()
@@ -398,6 +418,9 @@ func (s *socketIO) close() {
 			_ = s.conn.WriteMessage(websocket.TextMessage, []byte("41"))
 			_ = s.conn.Close()
 			s.writeMu.Unlock()
+		}
+		if s.onClose != nil {
+			go s.onClose()
 		}
 	})
 }

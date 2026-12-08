@@ -75,6 +75,35 @@ func (ch *Channel) channelMatch(m map[string]interface{}) bool {
 	return name == ch.name
 }
 
+// resubscribe sends this channel's subscription again on a new connection,
+// with its original options and message channel. The worker forgets a
+// connection's subscriptions when it goes; the client calls this after a
+// reconnect. On failure the channel is marked unsubscribed, so a later
+// Subscribe goes through instead of returning early.
+func (ch *Channel) resubscribe() {
+	ch.mu.RLock()
+	subscribed, opts := ch.subscribed, ch.subscribeOpts
+	ch.mu.RUnlock()
+	if !subscribed || ch.client.getSocket() == nil {
+		return
+	}
+	if opts == nil {
+		opts = &SubscribeOptions{}
+	}
+	payload := map[string]interface{}{
+		"channel": ch.name,
+		"options": subscribeOptionsPayload(opts),
+	}
+	if _, err := ch.client.getSocket().request("subscribe", payload, "subscribed", ch.channelMatch, 10*time.Second); err != nil {
+		ch.mu.Lock()
+		ch.subscribed = false
+		ch.mu.Unlock()
+		log.Printf("Re-subscribe failed for channel '%s': %v", ch.name, err)
+		return
+	}
+	log.Printf("Re-subscribed to channel '%s' after reconnect", ch.name)
+}
+
 // Subscribe subscribes to messages on this channel via the live worker.
 func (ch *Channel) Subscribe(ctx context.Context, messageChan chan *Message, options *SubscribeOptions) error {
 	if !ch.client.IsConnected() {
@@ -104,7 +133,7 @@ func (ch *Channel) Subscribe(ctx context.Context, messageChan chan *Message, opt
 		"options": subscribeOptionsPayload(opts),
 	}
 
-	if _, err := ch.client.socket.request("subscribe", payload, "subscribed", ch.channelMatch, 10*time.Second); err != nil {
+	if _, err := ch.client.getSocket().request("subscribe", payload, "subscribed", ch.channelMatch, 10*time.Second); err != nil {
 		return err
 	}
 
@@ -130,8 +159,8 @@ func (ch *Channel) Unsubscribe() error {
 		return nil
 	}
 
-	if ch.client.socket != nil {
-		if _, err := ch.client.socket.request("unsubscribe", map[string]interface{}{
+	if ch.client.getSocket() != nil {
+		if _, err := ch.client.getSocket().request("unsubscribe", map[string]interface{}{
 			"channel": ch.name,
 		}, "unsubscribed", ch.channelMatch, 5*time.Second); err != nil {
 			log.Printf("Unsubscribe for '%s' did not confirm: %v", ch.name, err)
@@ -184,7 +213,7 @@ func (ch *Channel) Publish(ctx context.Context, message interface{}, options *Pu
 		"options": pubOpts,
 	}
 
-	resp, err := ch.client.socket.request("publish", payload, "published", ch.channelMatch, 10*time.Second)
+	resp, err := ch.client.getSocket().request("publish", payload, "published", ch.channelMatch, 10*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -233,7 +262,7 @@ func (ch *Channel) GetHistory(ctx context.Context, options *HistoryOptions) ([]*
 		return ch.channelMatch(m) && q
 	}
 
-	resp, err := ch.client.socket.request("get_history", payload, "history", historyMatch, 10*time.Second)
+	resp, err := ch.client.getSocket().request("get_history", payload, "history", historyMatch, 10*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -249,7 +278,7 @@ func (ch *Channel) GetPresence(ctx context.Context) (*PresenceInfo, error) {
 		return nil, fmt.Errorf("not connected to OddSockets")
 	}
 
-	resp, err := ch.client.socket.request("get_presence", map[string]interface{}{
+	resp, err := ch.client.getSocket().request("get_presence", map[string]interface{}{
 		"channel": ch.name,
 	}, "presence", ch.channelMatch, 5*time.Second)
 	if err != nil {

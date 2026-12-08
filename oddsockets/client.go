@@ -68,6 +68,14 @@ type Client struct {
 	// Heartbeat
 	heartbeatTicker *time.Ticker
 	heartbeatDone   chan bool
+
+	// manualDisconnect is set by Disconnect: a connection the app closed is
+	// not reconnected.
+	manualDisconnect bool
+
+	// connMu guards state, socket and manualDisconnect: a dropped socket is
+	// handled on its own goroutine (getState/getSocket/isManualDisconnect).
+	connMu sync.RWMutex
 }
 
 // NewClient creates a new OddSockets client
@@ -158,16 +166,17 @@ func NewClient(config *Config) (*Client, error) {
 // Connect establishes connection to OddSockets platform
 // Handles the Manager → Worker assignment internally
 func (c *Client) Connect(ctx context.Context) error {
-	if c.state == Connected {
+	if c.getState() == Connected {
 		log.Println("Already connected")
 		return nil
 	}
 
-	if c.state == Connecting {
+	if c.getState() == Connecting {
 		log.Println("Connection already in progress")
 		return nil
 	}
 
+	c.setManualDisconnect(false)
 	c.setState(Connecting)
 	c.emitEvent("connecting", nil)
 	log.Println("Connecting to OddSockets...")
@@ -219,6 +228,20 @@ func (c *Client) Connect(ctx context.Context) error {
 		return err
 	}
 
+	// A new connection starts with no subscriptions on the worker: send every
+	// channel the app had subscribed again (none on a first connect), before
+	// the client reports Connected, so nothing published after IsConnected()
+	// turns true is missed.
+	c.mu.RLock()
+	toResubscribe := make([]*Channel, 0, len(c.channels))
+	for _, ch := range c.channels {
+		toResubscribe = append(toResubscribe, ch)
+	}
+	c.mu.RUnlock()
+	for _, ch := range toResubscribe {
+		ch.resubscribe()
+	}
+
 	c.setState(Connected)
 	c.reconnectCount = 0
 	c.reconnectDelay = 1000 * time.Millisecond
@@ -235,12 +258,13 @@ func (c *Client) Connect(ctx context.Context) error {
 
 // Disconnect closes the connection to OddSockets platform
 func (c *Client) Disconnect() error {
-	if c.state == Disconnected {
+	if c.getState() == Disconnected {
 		log.Println("Already disconnected")
 		return nil
 	}
 
 	log.Println("Disconnecting from OddSockets...")
+	c.setManualDisconnect(true)
 
 	// Stop heartbeat
 	c.stopHeartbeat()
@@ -265,10 +289,11 @@ func (c *Client) Disconnect() error {
 		ch.Unsubscribe()
 	}
 
-	// Close the live transport.
-	if c.socket != nil {
-		c.socket.close()
-		c.socket = nil
+	// Close the live transport (detached first, so its close is not treated
+	// as a drop).
+	if s := c.getSocket(); s != nil {
+		c.setSocket(nil)
+		s.close()
 	}
 
 	c.setState(Disconnected)
@@ -311,7 +336,7 @@ func (c *Client) Channel(name string) *Channel {
 
 // IsConnected returns true if the client is connected
 func (c *Client) IsConnected() bool {
-	return c.state == Connected && c.socket != nil && c.socket.isConnected()
+	return c.getState() == Connected && c.getSocket() != nil && c.getSocket().isConnected()
 }
 
 // GetConnectionState returns the current connection state
@@ -393,7 +418,44 @@ func (c *Client) validateAPIKey() bool {
 
 // setState sets the connection state
 func (c *Client) setState(state ConnectionState) {
+	c.connMu.Lock()
 	c.state = state
+	c.connMu.Unlock()
+}
+
+// getState returns the connection state.
+func (c *Client) getState() ConnectionState {
+	c.connMu.RLock()
+	defer c.connMu.RUnlock()
+	return c.state
+}
+
+// getSocket returns the live transport, or nil.
+func (c *Client) getSocket() *socketIO {
+	c.connMu.RLock()
+	defer c.connMu.RUnlock()
+	return c.socket
+}
+
+// setSocket installs (or clears) the live transport.
+func (c *Client) setSocket(s *socketIO) {
+	c.connMu.Lock()
+	c.socket = s
+	c.connMu.Unlock()
+}
+
+// isManualDisconnect reports whether the app closed the connection.
+func (c *Client) isManualDisconnect() bool {
+	c.connMu.RLock()
+	defer c.connMu.RUnlock()
+	return c.manualDisconnect
+}
+
+// setManualDisconnect records whether the app closed the connection.
+func (c *Client) setManualDisconnect(v bool) {
+	c.connMu.Lock()
+	c.manualDisconnect = v
+	c.connMu.Unlock()
 }
 
 // startHeartbeat starts the heartbeat goroutine
@@ -405,16 +467,19 @@ func (c *Client) startHeartbeat() {
 	c.heartbeatTicker = time.NewTicker(c.config.HeartbeatInterval)
 	log.Println("Started heartbeat")
 
+	// The goroutine keeps its own ticker and stop channel: stopHeartbeat
+	// replaces the client's fields, which must not change under it.
+	ticker, done := c.heartbeatTicker, c.heartbeatDone
 	go func() {
 		for {
 			select {
-			case <-c.heartbeatTicker.C:
-				if c.state == Connected {
+			case <-ticker.C:
+				if c.getState() == Connected {
 					log.Println("Sending heartbeat")
 					// In real implementation, this would send a ping to the server
 				}
 
-			case <-c.heartbeatDone:
+			case <-done:
 				return
 
 			case <-c.ctx.Done():
@@ -520,7 +585,7 @@ func (c *Client) getWorkerAssignment(ctx context.Context) error {
 		return fmt.Errorf("failed to create request: %w", err)
 	}
 
-	req.Header.Set("User-Agent", "OddSockets-Go-SDK/1.0.0")
+	req.Header.Set("User-Agent", "OddSockets-Go-SDK/1.0.1")
 
 	// Make HTTP request
 	client := &http.Client{Timeout: c.config.Timeout}
@@ -583,16 +648,23 @@ func (c *Client) connectToWorker(ctx context.Context) error {
 		auth = credentials{token: c.currentToken()}
 	}
 
+	// Retire the previous connection first so a client never holds two.
+	if old := c.getSocket(); old != nil {
+		c.setSocket(nil)
+		old.close()
+	}
+
 	socket, err := newSocketIO(c.workerURL, auth, c.userID)
 	if err != nil {
 		return err
 	}
+	socket.onClose = func() { c.onSocketClosed(socket) }
 
 	if err := socket.connect(ctx, 15*time.Second); err != nil {
 		return err
 	}
 
-	c.socket = socket
+	c.setSocket(socket)
 	c.setupReceivePath(socket)
 
 	// Arm the ahead-of-expiry refresh once the live socket exists so the timer
@@ -653,9 +725,30 @@ var enhancedBroadcastEvents = []string{
 	"challenge_invited", "challenge_reply_received", "challenge_invite_cancelled",
 }
 
+// onSocketClosed runs when a socket closes. Only a drop of the current socket
+// counts: a retired socket, or one the app closed, is ignored.
+func (c *Client) onSocketClosed(s *socketIO) {
+	if c.getSocket() != s || c.isManualDisconnect() {
+		return
+	}
+	c.setSocket(nil)
+	c.stopHeartbeat()
+	c.setState(Disconnected)
+	log.Println("Connection to OddSockets lost")
+	c.emitEvent(EventDisconnected, map[string]interface{}{
+		"user_id":   c.userID,
+		"timestamp": time.Now(),
+	})
+	if c.reconnectCount < c.maxReconnectAttempts {
+		c.scheduleReconnect()
+	} else {
+		c.emitEvent("max_reconnect_attempts_reached", nil)
+	}
+}
+
 // scheduleReconnect schedules reconnection with exponential backoff
 func (c *Client) scheduleReconnect() {
-	if c.state == Connected {
+	if c.getState() == Connected {
 		return
 	}
 
@@ -677,7 +770,7 @@ func (c *Client) scheduleReconnect() {
 
 	go func() {
 		time.Sleep(delay)
-		if c.state == Reconnecting {
+		if c.getState() == Reconnecting && !c.isManualDisconnect() {
 			c.Connect(context.Background())
 		}
 	}()
@@ -727,7 +820,7 @@ func (c *Client) GetUsageStats(ctx context.Context) (*UsageStats, error) {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 	req.Header.Set("X-API-Key", c.config.APIKey)
-	req.Header.Set("User-Agent", "OddSockets-Go-SDK/1.0.0")
+	req.Header.Set("User-Agent", "OddSockets-Go-SDK/1.0.1")
 
 	client := &http.Client{Timeout: c.config.Timeout}
 	resp, err := client.Do(req)
@@ -820,17 +913,40 @@ func (c *Client) scheduleTokenRefresh() {
 		delayMs = 0
 	}
 
+	c.armTokenRefresh(delayMs)
+}
+
+// armTokenRefresh arms the one-shot refresh timer for delayMs. On provider
+// failure it retries, honoring a RetryAfterError hint (seconds, fallback 30s),
+// for as long as the retry still lands inside the worker's 90s
+// stale-while-refresh grace window. (FEAT-2026-1004-0110)
+func (c *Client) armTokenRefresh(delayMs int64) {
 	timer := time.AfterFunc(time.Duration(delayMs)*time.Millisecond, func() {
-		if c.state != Connected {
+		if c.getState() != Connected {
 			return
 		}
 		if err := c.resolveToken(c.ctx); err != nil {
 			log.Printf("Token refresh failed: %v", err)
 			c.emitEvent(EventError, err)
+			c.emitEvent(EventType("token_refresh_failed"), err)
+
+			retrySec := 30
+			var ra *RetryAfterError
+			if errors.As(err, &ra) && ra.RetryAfter > 0 {
+				retrySec = ra.RetryAfter
+			}
+			retryMs := int64(retrySec) * 1000
+
+			c.tokenMu.Lock()
+			expAt := c.tokenExpiresAt
+			c.tokenMu.Unlock()
+			if time.Now().UnixMilli()+retryMs < expAt+90000 {
+				c.armTokenRefresh(retryMs)
+			}
 			return
 		}
-		if c.socket != nil {
-			c.socket.updateAuth(credentials{token: c.currentToken()})
+		if c.getSocket() != nil {
+			c.getSocket().updateAuth(credentials{token: c.currentToken()})
 		}
 		c.emitEvent(EventType("token_refreshed"), map[string]interface{}{
 			"expiresAt": c.tokenExpiresAt,

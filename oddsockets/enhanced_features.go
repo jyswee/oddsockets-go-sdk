@@ -37,13 +37,13 @@ func (e *EnhancedFeatures) ThreadReply(params ThreadReplyParams) (map[string]int
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("thread_reply_success", func(data interface{}) {
+	e.client.getSocket().Once("thread_reply_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "thread_reply" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -51,7 +51,7 @@ func (e *EnhancedFeatures) ThreadReply(params ThreadReplyParams) (map[string]int
 		}
 	})
 
-	e.client.socket.Emit("thread_reply", params)
+	e.client.getSocket().Emit("thread_reply", params)
 
 	select {
 	case res := <-result:
@@ -72,13 +72,13 @@ func (e *EnhancedFeatures) GetThread(threadID string) (map[string]interface{}, e
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("thread_data", func(data interface{}) {
+	e.client.getSocket().Once("thread_data", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_thread" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -86,7 +86,7 @@ func (e *EnhancedFeatures) GetThread(threadID string) (map[string]interface{}, e
 		}
 	})
 
-	e.client.socket.Emit("get_thread", map[string]interface{}{"threadId": threadID})
+	e.client.getSocket().Emit("get_thread", map[string]interface{}{"threadId": threadID})
 
 	select {
 	case res := <-result:
@@ -107,13 +107,13 @@ func (e *EnhancedFeatures) SubscribeThread(threadID, userID string) (map[string]
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("thread_subscribed", func(data interface{}) {
+	e.client.getSocket().Once("thread_subscribed", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "subscribe_thread" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -121,7 +121,7 @@ func (e *EnhancedFeatures) SubscribeThread(threadID, userID string) (map[string]
 		}
 	})
 
-	e.client.socket.Emit("subscribe_thread", map[string]interface{}{
+	e.client.getSocket().Emit("subscribe_thread", map[string]interface{}{
 		"threadId": threadID,
 		"userId":   userID,
 	})
@@ -142,7 +142,7 @@ func (e *EnhancedFeatures) MarkThreadRead(threadID, userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("mark_thread_read", map[string]interface{}{
+	e.client.getSocket().Emit("mark_thread_read", map[string]interface{}{
 		"threadId": threadID,
 		"userId":   userID,
 	})
@@ -155,7 +155,7 @@ func (e *EnhancedFeatures) FollowThread(threadID, userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("follow_thread", map[string]interface{}{
+	e.client.getSocket().Emit("follow_thread", map[string]interface{}{
 		"threadId": threadID,
 		"userId":   userID,
 	})
@@ -168,7 +168,7 @@ func (e *EnhancedFeatures) UnfollowThread(threadID, userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("unfollow_thread", map[string]interface{}{
+	e.client.getSocket().Emit("unfollow_thread", map[string]interface{}{
 		"threadId": threadID,
 		"userId":   userID,
 	})
@@ -192,7 +192,7 @@ func (e *EnhancedFeatures) AddReaction(params ReactionParams) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("add_reaction", params)
+	e.client.getSocket().Emit("add_reaction", params)
 	return nil
 }
 
@@ -202,7 +202,7 @@ func (e *EnhancedFeatures) RemoveReaction(params ReactionParams) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("remove_reaction", params)
+	e.client.getSocket().Emit("remove_reaction", params)
 	return nil
 }
 
@@ -215,13 +215,13 @@ func (e *EnhancedFeatures) GetReactions(messageID string) (map[string]interface{
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("message_reactions", func(data interface{}) {
+	e.client.getSocket().Once("message_reactions", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_reactions" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -229,7 +229,7 @@ func (e *EnhancedFeatures) GetReactions(messageID string) (map[string]interface{
 		}
 	})
 
-	e.client.socket.Emit("get_reactions", map[string]interface{}{"messageId": messageID})
+	e.client.getSocket().Emit("get_reactions", map[string]interface{}{"messageId": messageID})
 
 	select {
 	case res := <-result:
@@ -257,7 +257,7 @@ func (e *EnhancedFeatures) MarkRead(params ReadReceiptParams) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("mark_read", params)
+	e.client.getSocket().Emit("mark_read", params)
 	return nil
 }
 
@@ -270,13 +270,13 @@ func (e *EnhancedFeatures) GetUnreadCounts(userID string, channels []string) (ma
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("unread_counts", func(data interface{}) {
+	e.client.getSocket().Once("unread_counts", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_unread_counts" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -284,7 +284,7 @@ func (e *EnhancedFeatures) GetUnreadCounts(userID string, channels []string) (ma
 		}
 	})
 
-	e.client.socket.Emit("get_unread_counts", map[string]interface{}{
+	e.client.getSocket().Emit("get_unread_counts", map[string]interface{}{
 		"userId":   userID,
 		"channels": channels,
 	})
@@ -305,7 +305,7 @@ func (e *EnhancedFeatures) MarkAllRead(channel, userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("mark_all_read", map[string]interface{}{
+	e.client.getSocket().Emit("mark_all_read", map[string]interface{}{
 		"channel": channel,
 		"userId":  userID,
 	})
@@ -334,13 +334,13 @@ func (e *EnhancedFeatures) CreateChannel(params CreateChannelParams) (map[string
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("channel_create_success", func(data interface{}) {
+	e.client.getSocket().Once("channel_create_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "create_channel" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -348,7 +348,7 @@ func (e *EnhancedFeatures) CreateChannel(params CreateChannelParams) (map[string
 		}
 	})
 
-	e.client.socket.Emit("create_channel", params)
+	e.client.getSocket().Emit("create_channel", params)
 
 	select {
 	case res := <-result:
@@ -366,7 +366,7 @@ func (e *EnhancedFeatures) UpdateChannel(channelID string, updates map[string]in
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("update_channel", map[string]interface{}{
+	e.client.getSocket().Emit("update_channel", map[string]interface{}{
 		"channelId": channelID,
 		"updates":   updates,
 		"userId":    userID,
@@ -380,7 +380,7 @@ func (e *EnhancedFeatures) ArchiveChannel(channelID, userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("archive_channel", map[string]interface{}{
+	e.client.getSocket().Emit("archive_channel", map[string]interface{}{
 		"channelId": channelID,
 		"userId":    userID,
 	})
@@ -393,7 +393,7 @@ func (e *EnhancedFeatures) InviteToChannel(channelID, invitedUserID, invitedUser
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("invite_to_channel", map[string]interface{}{
+	e.client.getSocket().Emit("invite_to_channel", map[string]interface{}{
 		"channelId":        channelID,
 		"invitedUserId":    invitedUserID,
 		"invitedUserName":  invitedUserName,
@@ -408,7 +408,7 @@ func (e *EnhancedFeatures) RemoveFromChannel(channelID, removedUserID, removedBy
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("remove_from_channel", map[string]interface{}{
+	e.client.getSocket().Emit("remove_from_channel", map[string]interface{}{
 		"channelId":      channelID,
 		"removedUserId":  removedUserID,
 		"removedBy":      removedBy,
@@ -422,7 +422,7 @@ func (e *EnhancedFeatures) JoinChannel(channelID, userID, userName string) error
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("join_channel", map[string]interface{}{
+	e.client.getSocket().Emit("join_channel", map[string]interface{}{
 		"channelId": channelID,
 		"userId":    userID,
 		"userName":  userName,
@@ -436,7 +436,7 @@ func (e *EnhancedFeatures) LeaveChannel(channelID, userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("leave_channel", map[string]interface{}{
+	e.client.getSocket().Emit("leave_channel", map[string]interface{}{
 		"channelId": channelID,
 		"userId":    userID,
 	})
@@ -452,13 +452,13 @@ func (e *EnhancedFeatures) GetChannelMembers(channelID string) (map[string]inter
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("channel_members", func(data interface{}) {
+	e.client.getSocket().Once("channel_members", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_channel_members" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -466,7 +466,7 @@ func (e *EnhancedFeatures) GetChannelMembers(channelID string) (map[string]inter
 		}
 	})
 
-	e.client.socket.Emit("get_channel_members", map[string]interface{}{"channelId": channelID})
+	e.client.getSocket().Emit("get_channel_members", map[string]interface{}{"channelId": channelID})
 
 	select {
 	case res := <-result:
@@ -496,13 +496,13 @@ func (e *EnhancedFeatures) CreateDM(params CreateDMParams) (map[string]interface
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("dm_create_success", func(data interface{}) {
+	e.client.getSocket().Once("dm_create_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "create_dm" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -510,7 +510,7 @@ func (e *EnhancedFeatures) CreateDM(params CreateDMParams) (map[string]interface
 		}
 	})
 
-	e.client.socket.Emit("create_dm", params)
+	e.client.getSocket().Emit("create_dm", params)
 
 	select {
 	case res := <-result:
@@ -528,7 +528,7 @@ func (e *EnhancedFeatures) SendDM(conversationID, message, userID, userName stri
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("send_dm", map[string]interface{}{
+	e.client.getSocket().Emit("send_dm", map[string]interface{}{
 		"conversationId": conversationID,
 		"message":        message,
 		"userId":         userID,
@@ -546,13 +546,13 @@ func (e *EnhancedFeatures) GetDMConversations(userID string, includeArchived boo
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("dm_conversations", func(data interface{}) {
+	e.client.getSocket().Once("dm_conversations", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_dm_conversations" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -560,7 +560,7 @@ func (e *EnhancedFeatures) GetDMConversations(userID string, includeArchived boo
 		}
 	})
 
-	e.client.socket.Emit("get_dm_conversations", map[string]interface{}{
+	e.client.getSocket().Emit("get_dm_conversations", map[string]interface{}{
 		"userId":          userID,
 		"includeArchived": includeArchived,
 	})
@@ -583,7 +583,7 @@ func (e *EnhancedFeatures) SubscribeNotifications(userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("subscribe_notifications", map[string]interface{}{"userId": userID})
+	e.client.getSocket().Emit("subscribe_notifications", map[string]interface{}{"userId": userID})
 	return nil
 }
 
@@ -593,7 +593,7 @@ func (e *EnhancedFeatures) MarkNotificationRead(notificationID, userID string) e
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("mark_notification_read", map[string]interface{}{
+	e.client.getSocket().Emit("mark_notification_read", map[string]interface{}{
 		"notificationId": notificationID,
 		"userId":         userID,
 	})
@@ -606,7 +606,7 @@ func (e *EnhancedFeatures) MarkAllNotificationsRead(userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("mark_all_notifications_read", map[string]interface{}{"userId": userID})
+	e.client.getSocket().Emit("mark_all_notifications_read", map[string]interface{}{"userId": userID})
 	return nil
 }
 
@@ -616,7 +616,7 @@ func (e *EnhancedFeatures) ClearNotifications(userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("clear_notifications", map[string]interface{}{"userId": userID})
+	e.client.getSocket().Emit("clear_notifications", map[string]interface{}{"userId": userID})
 	return nil
 }
 
@@ -636,13 +636,13 @@ func (e *EnhancedFeatures) GetNotifications(params GetNotificationsParams) (map[
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("notifications_data", func(data interface{}) {
+	e.client.getSocket().Once("notifications_data", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_notifications" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -650,7 +650,7 @@ func (e *EnhancedFeatures) GetNotifications(params GetNotificationsParams) (map[
 		}
 	})
 
-	e.client.socket.Emit("get_notifications", params)
+	e.client.getSocket().Emit("get_notifications", params)
 
 	select {
 	case res := <-result:
@@ -670,7 +670,7 @@ func (e *EnhancedFeatures) SetStatus(userID, status string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("set_status", map[string]interface{}{
+	e.client.getSocket().Emit("set_status", map[string]interface{}{
 		"userId": userID,
 		"status": status,
 	})
@@ -691,7 +691,7 @@ func (e *EnhancedFeatures) SetCustomStatus(params SetCustomStatusParams) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("set_custom_status", params)
+	e.client.getSocket().Emit("set_custom_status", params)
 	return nil
 }
 
@@ -701,7 +701,7 @@ func (e *EnhancedFeatures) ClearCustomStatus(userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("clear_custom_status", map[string]interface{}{"userId": userID})
+	e.client.getSocket().Emit("clear_custom_status", map[string]interface{}{"userId": userID})
 	return nil
 }
 
@@ -716,7 +716,7 @@ func (e *EnhancedFeatures) SetDND(userID, until string) error {
 		payload["until"] = until
 	}
 
-	e.client.socket.Emit("set_dnd", payload)
+	e.client.getSocket().Emit("set_dnd", payload)
 	return nil
 }
 
@@ -726,7 +726,7 @@ func (e *EnhancedFeatures) ClearDND(userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("clear_dnd", map[string]interface{}{"userId": userID})
+	e.client.getSocket().Emit("clear_dnd", map[string]interface{}{"userId": userID})
 	return nil
 }
 
@@ -736,7 +736,7 @@ func (e *EnhancedFeatures) StartTyping(userID, channel string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("start_typing", map[string]interface{}{
+	e.client.getSocket().Emit("start_typing", map[string]interface{}{
 		"userId":  userID,
 		"channel": channel,
 	})
@@ -749,7 +749,7 @@ func (e *EnhancedFeatures) StopTyping(userID, channel string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("stop_typing", map[string]interface{}{
+	e.client.getSocket().Emit("stop_typing", map[string]interface{}{
 		"userId":  userID,
 		"channel": channel,
 	})
@@ -765,13 +765,13 @@ func (e *EnhancedFeatures) GetUserPresence(userIDs []string) (map[string]interfa
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("user_presence_data", func(data interface{}) {
+	e.client.getSocket().Once("user_presence_data", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_user_presence" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -779,7 +779,7 @@ func (e *EnhancedFeatures) GetUserPresence(userIDs []string) (map[string]interfa
 		}
 	})
 
-	e.client.socket.Emit("get_user_presence", map[string]interface{}{"userIds": userIDs})
+	e.client.getSocket().Emit("get_user_presence", map[string]interface{}{"userIds": userIDs})
 
 	select {
 	case res := <-result:
@@ -799,7 +799,7 @@ func (e *EnhancedFeatures) EditMessage(messageID, channel, newContent, userID st
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("edit_message", map[string]interface{}{
+	e.client.getSocket().Emit("edit_message", map[string]interface{}{
 		"messageId":  messageID,
 		"channel":    channel,
 		"newContent": newContent,
@@ -814,7 +814,7 @@ func (e *EnhancedFeatures) DeleteMessage(messageID, channel, userID string) erro
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("delete_message", map[string]interface{}{
+	e.client.getSocket().Emit("delete_message", map[string]interface{}{
 		"messageId": messageID,
 		"channel":   channel,
 		"userId":    userID,
@@ -828,7 +828,7 @@ func (e *EnhancedFeatures) PinMessage(messageID, channel, userID string) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("pin_message", map[string]interface{}{
+	e.client.getSocket().Emit("pin_message", map[string]interface{}{
 		"messageId": messageID,
 		"channel":   channel,
 		"userId":    userID,
@@ -842,7 +842,7 @@ func (e *EnhancedFeatures) UnpinMessage(messageID, channel, userID string) error
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("unpin_message", map[string]interface{}{
+	e.client.getSocket().Emit("unpin_message", map[string]interface{}{
 		"messageId": messageID,
 		"channel":   channel,
 		"userId":    userID,
@@ -859,13 +859,13 @@ func (e *EnhancedFeatures) GetPinnedMessages(channel string) (map[string]interfa
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("pinned_messages", func(data interface{}) {
+	e.client.getSocket().Once("pinned_messages", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "get_pinned_messages" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -873,7 +873,7 @@ func (e *EnhancedFeatures) GetPinnedMessages(channel string) (map[string]interfa
 		}
 	})
 
-	e.client.socket.Emit("get_pinned_messages", map[string]interface{}{"channel": channel})
+	e.client.getSocket().Emit("get_pinned_messages", map[string]interface{}{"channel": channel})
 
 	select {
 	case res := <-result:
@@ -903,13 +903,13 @@ func (e *EnhancedFeatures) SearchMessages(params SearchMessagesParams) (map[stri
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("search_results", func(data interface{}) {
+	e.client.getSocket().Once("search_results", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "search_messages" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -917,7 +917,7 @@ func (e *EnhancedFeatures) SearchMessages(params SearchMessagesParams) (map[stri
 		}
 	})
 
-	e.client.socket.Emit("search_messages", params)
+	e.client.getSocket().Emit("search_messages", params)
 
 	select {
 	case res := <-result:
@@ -938,13 +938,13 @@ func (e *EnhancedFeatures) FilterMessages(filters map[string]interface{}) (map[s
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("filter_results", func(data interface{}) {
+	e.client.getSocket().Once("filter_results", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "filter_messages" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -952,7 +952,7 @@ func (e *EnhancedFeatures) FilterMessages(filters map[string]interface{}) (map[s
 		}
 	})
 
-	e.client.socket.Emit("filter_messages", filters)
+	e.client.getSocket().Emit("filter_messages", filters)
 
 	select {
 	case res := <-result:
@@ -980,13 +980,13 @@ func (e *EnhancedFeatures) SearchInChannel(params SearchInChannelParams) (map[st
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("channel_search_results", func(data interface{}) {
+	e.client.getSocket().Once("channel_search_results", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "search_in_channel" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -994,7 +994,7 @@ func (e *EnhancedFeatures) SearchInChannel(params SearchInChannelParams) (map[st
 		}
 	})
 
-	e.client.socket.Emit("search_in_channel", params)
+	e.client.getSocket().Emit("search_in_channel", params)
 
 	select {
 	case res := <-result:
@@ -1022,13 +1022,13 @@ func (e *EnhancedFeatures) SearchByUser(params SearchByUserParams) (map[string]i
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("user_search_results", func(data interface{}) {
+	e.client.getSocket().Once("user_search_results", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "search_by_user" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1036,7 +1036,7 @@ func (e *EnhancedFeatures) SearchByUser(params SearchByUserParams) (map[string]i
 		}
 	})
 
-	e.client.socket.Emit("search_by_user", params)
+	e.client.getSocket().Emit("search_by_user", params)
 
 	select {
 	case res := <-result:
@@ -1070,13 +1070,13 @@ func (e *EnhancedFeatures) CreateChallenge(params CreateChallengeParams) (map[st
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("challenge_create_success", func(data interface{}) {
+	e.client.getSocket().Once("challenge_create_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "challenge_create" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1084,7 +1084,7 @@ func (e *EnhancedFeatures) CreateChallenge(params CreateChallengeParams) (map[st
 		}
 	})
 
-	e.client.socket.Emit("challenge_create", params)
+	e.client.getSocket().Emit("challenge_create", params)
 
 	select {
 	case res := <-result:
@@ -1114,7 +1114,7 @@ func (e *EnhancedFeatures) ReportProgress(params ReportProgressParams) error {
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("challenge_progress", params)
+	e.client.getSocket().Emit("challenge_progress", params)
 	return nil
 }
 
@@ -1136,13 +1136,13 @@ func (e *EnhancedFeatures) CompleteChallenge(params CompleteChallengeParams) (ma
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("challenge_complete_success", func(data interface{}) {
+	e.client.getSocket().Once("challenge_complete_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "challenge_complete" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1150,7 +1150,7 @@ func (e *EnhancedFeatures) CompleteChallenge(params CompleteChallengeParams) (ma
 		}
 	})
 
-	e.client.socket.Emit("challenge_complete", params)
+	e.client.getSocket().Emit("challenge_complete", params)
 
 	select {
 	case res := <-result:
@@ -1180,7 +1180,7 @@ func (e *EnhancedFeatures) UnlockAchievement(params UnlockAchievementParams) err
 		return fmt.Errorf("not connected to OddSockets")
 	}
 
-	e.client.socket.Emit("achievement_unlock", params)
+	e.client.getSocket().Emit("achievement_unlock", params)
 	return nil
 }
 
@@ -1202,13 +1202,13 @@ func (e *EnhancedFeatures) GetStandings(params GetStandingsParams) (map[string]i
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("challenge_standings_success", func(data interface{}) {
+	e.client.getSocket().Once("challenge_standings_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "challenge_standings" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1216,7 +1216,7 @@ func (e *EnhancedFeatures) GetStandings(params GetStandingsParams) (map[string]i
 		}
 	})
 
-	e.client.socket.Emit("challenge_standings", params)
+	e.client.getSocket().Emit("challenge_standings", params)
 
 	select {
 	case res := <-result:
@@ -1244,13 +1244,13 @@ func (e *EnhancedFeatures) GetAchievements(params GetAchievementsParams) (map[st
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("achievement_state", func(data interface{}) {
+	e.client.getSocket().Once("achievement_state", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "achievement_query" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1258,7 +1258,7 @@ func (e *EnhancedFeatures) GetAchievements(params GetAchievementsParams) (map[st
 		}
 	})
 
-	e.client.socket.Emit("achievement_query", params)
+	e.client.getSocket().Emit("achievement_query", params)
 
 	select {
 	case res := <-result:
@@ -1291,13 +1291,13 @@ func (e *EnhancedFeatures) SendChallengeInvite(params SendChallengeInviteParams)
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("challenge_invite_success", func(data interface{}) {
+	e.client.getSocket().Once("challenge_invite_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "challenge_invite" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1305,7 +1305,7 @@ func (e *EnhancedFeatures) SendChallengeInvite(params SendChallengeInviteParams)
 		}
 	})
 
-	e.client.socket.Emit("challenge_invite", params)
+	e.client.getSocket().Emit("challenge_invite", params)
 
 	select {
 	case res := <-result:
@@ -1335,13 +1335,13 @@ func (e *EnhancedFeatures) ReplyChallengeInvite(params ReplyChallengeInviteParam
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("challenge_reply_success", func(data interface{}) {
+	e.client.getSocket().Once("challenge_reply_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "challenge_reply" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1349,7 +1349,7 @@ func (e *EnhancedFeatures) ReplyChallengeInvite(params ReplyChallengeInviteParam
 		}
 	})
 
-	e.client.socket.Emit("challenge_reply", params)
+	e.client.getSocket().Emit("challenge_reply", params)
 
 	select {
 	case res := <-result:
@@ -1377,13 +1377,13 @@ func (e *EnhancedFeatures) CancelChallengeInvite(params CancelChallengeInvitePar
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("challenge_invite_cancel_success", func(data interface{}) {
+	e.client.getSocket().Once("challenge_invite_cancel_success", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "challenge_invite_cancel" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1391,7 +1391,7 @@ func (e *EnhancedFeatures) CancelChallengeInvite(params CancelChallengeInvitePar
 		}
 	})
 
-	e.client.socket.Emit("challenge_invite_cancel", params)
+	e.client.getSocket().Emit("challenge_invite_cancel", params)
 
 	select {
 	case res := <-result:
@@ -1413,13 +1413,13 @@ func (e *EnhancedFeatures) GetChallengeInvites() (map[string]interface{}, error)
 	result := make(chan map[string]interface{}, 1)
 	errChan := make(chan error, 1)
 
-	e.client.socket.Once("challenge_invites", func(data interface{}) {
+	e.client.getSocket().Once("challenge_invites", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			result <- m
 		}
 	})
 
-	e.client.socket.Once("error", func(data interface{}) {
+	e.client.getSocket().Once("error", func(data interface{}) {
 		if m, ok := data.(map[string]interface{}); ok {
 			if event, ok := m["event"].(string); ok && event == "challenge_invites_query" {
 				errChan <- fmt.Errorf("%v", m["message"])
@@ -1427,7 +1427,7 @@ func (e *EnhancedFeatures) GetChallengeInvites() (map[string]interface{}, error)
 		}
 	})
 
-	e.client.socket.Emit("challenge_invites_query", map[string]interface{}{})
+	e.client.getSocket().Emit("challenge_invites_query", map[string]interface{}{})
 
 	select {
 	case res := <-result:

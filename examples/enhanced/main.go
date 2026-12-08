@@ -44,7 +44,8 @@ func main() {
 		log.Fatal("❌ Failed to connect")
 	}
 
-	fmt.Println("✅ Connected successfully!\n")
+	fmt.Println("✅ Connected successfully!")
+	fmt.Println()
 
 	// ==================== THREAD EVENTS ====================
 	fmt.Println("📝 Testing Thread Events...")

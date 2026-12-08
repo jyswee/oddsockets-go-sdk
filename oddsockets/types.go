@@ -33,6 +33,21 @@ type Token struct {
 // (FEAT-2026-0824-0040)
 type TokenProvider func(ctx context.Context) (Token, error)
 
+// RetryAfterError lets a TokenProvider signal how long the SDK should wait
+// before retrying a failed mint (e.g. mirroring an HTTP 429 Retry-After
+// header). The SDK honors it when re-arming the token refresh timer; without
+// it, retries fall back to a 30s delay. (FEAT-2026-1004-0110)
+type RetryAfterError struct {
+	// Err is the underlying provider error.
+	Err error
+	// RetryAfter is the requested retry delay in seconds.
+	RetryAfter int
+}
+
+func (e *RetryAfterError) Error() string { return e.Err.Error() }
+
+func (e *RetryAfterError) Unwrap() error { return e.Err }
+
 // Config represents the configuration for OddSockets client
 type Config struct {
 	// APIKey is the OddSockets API key. Omit when authenticating with a
